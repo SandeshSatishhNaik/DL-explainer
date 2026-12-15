@@ -125,9 +125,10 @@ export default {
 
       const n = st.layers.length;
       const gap = Math.min(30, (W - 60) / n);
+      const compact = W < 560;
       const startX = (W - gap * (n - 1)) / 2;
       const maxS = Math.max(...st.layers.map(l => Math.max(l.w, l.h)));
-      const baseY = H * 0.58;
+      const baseY = compact ? H * 0.52 : H * 0.58;
       st.hitboxes = [];
 
       // connecting baseline
@@ -170,10 +171,11 @@ export default {
           ctx.restore();
         }
 
-        // labels
-        const short = L.name.split(' · ')[0];
-        text(ctx, short, x, baseY + 18, { size: 9, mono: true, color: sel ? '#e9edf5' : '#828d9f', align: 'center' });
-        text(ctx, `${L.w}×${L.h}×${L.c}`, x, baseY + 31, { size: 8.5, mono: true, color: sel ? col : '#596375', align: 'center' });
+        // labels (staggered in two rows on phones so neighbours never collide)
+        const short = compact ? L.name.split(' · ')[0].split(' ')[0] : L.name.split(' · ')[0];
+        const ly = compact ? baseY + (i % 2 ? 32 : 16) : baseY + 18;
+        text(ctx, short, x, ly, { size: compact ? 8.5 : 9, mono: true, color: sel ? '#e9edf5' : '#828d9f', align: 'center' });
+        text(ctx, `${L.w}×${L.h}×${L.c}`, x, ly + (compact ? 11 : 13), { size: compact ? 8 : 8.5, mono: true, color: sel ? col : '#596375', align: 'center' });
 
         st.hitboxes.push({ idx: i, x: x - gap / 2, y: top - 20, w: gap, h: baseY - top + 40 });
       });

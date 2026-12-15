@@ -139,12 +139,12 @@ export default {
     }
 
     // ---------- architecture block diagram (right column) ----------
-    function drawArch(ctx, ax, aw, aBot, m, t) {
+    function drawArch(ctx, ax, aw, aBot, m, t, y0 = 60) {
       const av = aBot - 58, bw = Math.min(aw, 300), bx = ax + Math.max(0, (aw - bw) / 2), gap = clamp(av * 0.055, 10, 18);
       if (m === 'bert' || m === 'roberta') {
         const isR = m === 'roberta';
         const col = isR ? C.mint : C.acid;
-        const y1 = 60, y2 = y1 + 34 + gap, y3 = y2 + 62 + gap;
+        const y1 = y0, y2 = y1 + 34 + gap, y3 = y2 + 62 + gap;
         node(ctx, bx, y1, bw, 34, 'Input tokens', ['the [MASK] sat on the mat .'], col, { tdy: 14, sdy: 27, ts: 10, ss: 8.5, fill: '#0d1117' });
         arrow(ctx, bx + bw / 2, y1 + 34, bx + bw / 2, y2 - 1, C.dimmer, 1.3, 6);
         node(ctx, bx, y2, bw, 62, 'Encoder layer × 12', ['self-attn: bidirectional (full)', 'Add & Norm → FFN → Add & Norm', isR ? 'dynamic masking · no NSP' : 'every token sees every token'], col);
@@ -154,7 +154,7 @@ export default {
         text(ctx, fit(isR ? 'Objective: improved MLM — dynamic masks,' : 'Objective: masked LM — hide 15% of tokens,', aw, 9.5), ax, fy, { size: 9.5, mono: true, color: C.dim });
         text(ctx, fit(isR ? 'more data, larger batches, longer training' : "predict [MASK] from both sides → 'cat'", aw, 9.5), ax, fy + 13, { size: 9.5, mono: true, color: col });
       } else if (m === 'gpt') {
-        const bw2 = bw - 14, y1 = 60, y2 = y1 + 34 + gap, y3 = y2 + 62 + gap;
+        const bw2 = bw - 14, y1 = y0, y2 = y1 + 34 + gap, y3 = y2 + 62 + gap;
         node(ctx, bx, y1, bw2, 34, 'Input: tokens + causal mask', ['the cat sat on the mat .'], C.plasma, { tdy: 14, sdy: 27, ts: 10, ss: 8.5, fill: '#0d1117' });
         arrow(ctx, bx + bw2 / 2, y1 + 34, bx + bw2 / 2, y2 - 1, C.dimmer, 1.3, 6);
         node(ctx, bx, y2, bw2, 62, 'Decoder layer × 12', ['masked self-attn: causal', 'Add & Norm → FFN → Add & Norm', 'no cross-attention'], C.plasma);
@@ -168,8 +168,8 @@ export default {
         text(ctx, fit('Objective: next-token prediction — sample a', aw, 9.5), ax, fy, { size: 9.5, mono: true, color: C.dim });
         text(ctx, fit('token, append it, run the model again (↻ loop)', aw, 9.5), ax, fy + 13, { size: 9.5, mono: true, color: C.plasma });
       } else {
-        const cg = 24, cw = (aw - cg) / 2, ex = ax, dx = ax + cw + cg, gapT = clamp(av * 0.06, 8, 15);
-        const e1 = 60, e2 = e1 + 30 + gapT, e3 = e2 + 54 + gapT;
+        const cg = 24, cw = (aw - cg) / 2, ex = ax, dx = ax + cw + cg, gapT = 8;
+        const e1 = y0, e2 = e1 + 30 + gapT, e3 = e2 + 54 + gapT;
         const oS = { tdy: 12, sdy: 24, ts: 9.5, ss: 8.2, sg: 10 };
         node(ctx, ex, e1, cw, 30, 'source tokens', ['the cat sat …'], C.ember, oS);
         arrow(ctx, ex + cw / 2, e1 + 30, ex + cw / 2, e2 - 1, C.dimmer, 1.2, 5);
@@ -197,8 +197,11 @@ export default {
     function draw(dt) {
       st.t += dt;
       const { ctx, w: W, h: H } = s;
+      const compact = W < 560;
+      const wantH = compact ? (st.model === 't5' ? 560 : 665) : null;
+      if (compact !== st.tall || (compact && st.wantH !== wantH)) { st.tall = compact; st.wantH = wantH; s.setHeight(wantH); }
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
-      const m = st.model, c = CFG[m], infoY = H - 50, leftW = Math.round(W * 0.57);
+      const m = st.model, c = CFG[m], infoY = H - (compact ? 54 : 50), leftW = compact ? W - 4 : Math.round(W * 0.57);
       hits.length = 0;
       text(ctx, `${c.name} — ${c.kind}`, 20, 25, { size: 15, weight: 700, color: c.color });
       text(ctx, fit(`${c.short}  ·  objective: ${c.obj}`, W - 40, 9.8), 20, 42, { size: 9.8, mono: true, color: C.dim });
@@ -218,15 +221,16 @@ export default {
       } else {
         const labW = 46, which = m === 'gpt' ? 'dec' : 'enc', sel = st.selE;
         const step = clamp(Math.min(Math.floor((leftW - 16 - 8 - labW - 6) / N), Math.floor((infoY - 8 - 84) / N)), 14, 34), cell = step - 2, mw = N * step - 2;
-        const gx = 16 + Math.max(0, (leftW - 24 - (labW + mw)) / 2), my = 84 + Math.max(0, (infoY - 96 - mw) / 2);
+        const gx = 16 + Math.max(0, (leftW - 24 - (labW + mw)) / 2), my = compact ? 84 : 84 + Math.max(0, (infoY - 96 - mw) / 2);
         drawMatrix(ctx, gx + labW, my, step, cell, which, sel, labW, 10.5, 9.5);
         visCount = which === 'dec' ? sel + 1 : N;
         visKeys = (which === 'dec' ? TOK.slice(0, visCount) : TOK.map((_, i) => labelOf(i))).join(' ');
       }
 
       // ---------- architecture ----------
-      const ax = leftW + 4, aw = W - ax - 16;
-      drawArch(ctx, ax, aw, infoY - 6, m, st.t);
+      const ax = compact ? 20 : leftW + 4, aw = compact ? W - 40 : W - ax - 16;
+      const archTop = compact ? (m === 't5' ? 254 : 356) : 60;
+      drawArch(ctx, ax, aw, infoY - 6, m, st.t, archTop);
 
       // ---------- hover + info strip ----------
       const hov = ptr.inside ? hits.find(q => ptr.x >= q.x && ptr.x <= q.x + q.w && ptr.y >= q.y && ptr.y <= q.y + q.h) : null;

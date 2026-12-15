@@ -159,6 +159,34 @@ export default {
       const n = numbers();
       text(ctx, 'Standard convolution vs depthwise separable convolution', 20, 72, { size: 11, mono: true, color: '#e9edf5' });
       text(ctx, `K = ${st.K}×${st.K} · C = ${st.C} input channels · M = ${st.M} output channels`, 20, 88, { size: 8.8, mono: true, color: '#596375' });
+      if (W < 560) {
+        // phone: stack the pipeline boxes vertically
+        const bx = 20, bw = W - 40, bh = 40;
+        let yy = 112;
+        text(ctx, 'STANDARD CONVOLUTION — spatial filtering and channel mixing in one step', 20, 104, { size: 8.2, mono: true, color: '#ff6b8a' });
+        box(ctx, bx, yy, bw, bh, 'Input', [`${st.C} channels · H × W spatial`], '#5ee0ff'); yy += bh;
+        arrow(ctx, W / 2, yy + 2, W / 2, yy + 11, '#5ee0ff', 1.4, 6); yy += 13;
+        box(ctx, bx, yy, bw, bh, `Standard ${st.K}×${st.K}`, [`K²·C·M = ${fmtInt(n.stdMacs)} · space + channels together`], '#ff6b8a'); yy += bh;
+        arrow(ctx, W / 2, yy + 2, W / 2, yy + 11, '#ff6b8a', 1.4, 6); yy += 13;
+        box(ctx, bx, yy, bw, bh, 'Output', [`${st.M} channels · H × W spatial`], '#c9f24d'); yy += bh + 22;
+        text(ctx, 'DEPTHWISE SEPARABLE CONVOLUTION — split into two cheaper steps', 20, yy, { size: 8.2, mono: true, color: '#c9f24d' });
+        yy += 8;
+        box(ctx, bx, yy, bw, bh, 'Input', [`${st.C} ch · H × W`], '#5ee0ff'); yy += bh;
+        arrow(ctx, W / 2, yy + 2, W / 2, yy + 11, '#5ee0ff', 1.4, 6); yy += 13;
+        box(ctx, bx, yy, bw, bh, `Depthwise ${st.K}×${st.K}`, [`one filter per channel · K²·C = ${fmtInt(n.depthMacs)}`], '#c9f24d'); yy += bh;
+        arrow(ctx, W / 2, yy + 2, W / 2, yy + 11, '#5ee0ff', 1.4, 6); yy += 13;
+        box(ctx, bx, yy, bw, bh, 'Pointwise 1×1', [`mixes channels · C·M = ${fmtInt(n.pointMacs)}`], '#5ee0ff'); yy += bh;
+        arrow(ctx, W / 2, yy + 2, W / 2, yy + 11, '#5ee0ff', 1.4, 6); yy += 13;
+        box(ctx, bx, yy, bw, bh, 'Output', [`${st.M} ch · H × W`], '#c9f24d'); yy += bh + 14;
+        const maxV = Math.max(n.stdMacs, n.sepMacs);
+        costBars(ctx, W, yy, [
+          { name: 'standard', v: n.stdMacs, col: '#ff6b8a' },
+          { name: 'separable', v: n.sepMacs, col: '#c9f24d' },
+        ], v => fmtInt(v), maxV);
+        text(ctx, `saving = 1 − (K²·C + C·M) / (K²·C·M) = ${(100 - (n.sepMacs / n.stdMacs) * 100).toFixed(1)}% fewer multiply-adds`,
+          20, yy + 74, { size: 9, mono: true, color: '#e9edf5' });
+        return;
+      }
 
       const g3 = 24, g4 = 18;
       const bw3 = (W - 40 - 2 * g3) / 3;
@@ -242,10 +270,12 @@ export default {
       text(ctx, 'Efficient architecture families — the main efficiency idea of each', 20, 72, { size: 11, mono: true, color: '#e9edf5' });
       text(ctx, 'click a card to read more in the side panel', 20, 88, { size: 8.8, mono: true, color: '#596375' });
 
-      const gap = 10, cw = (W - 40 - gap) / 2, ch = clamp((H - 124 - 46) / 2, 100, 150);
+      const compact = W < 560, gap = 10;
+      const cw = compact ? W - 40 : (W - 40 - gap) / 2;
+      const ch = compact ? 88 : clamp((H - 124 - 46) / 2, 100, 150);
       famBoxes = [];
       FAMILIES.forEach((f, i) => {
-        const col = i % 2, row = Math.floor(i / 2);
+        const col = compact ? 0 : i % 2, row = compact ? i : Math.floor(i / 2);
         const x = 20 + col * (cw + gap), y = 106 + row * (ch + gap);
         const on = i === st.fam;
         ctx.save();
@@ -255,15 +285,15 @@ export default {
         if (on) { ctx.shadowColor = f.color; ctx.shadowBlur = 10; }
         ctx.stroke(); ctx.restore();
 
-        text(ctx, f.name, x + 12, y + 24, { size: 12, mono: true, color: on ? f.color : '#e9edf5', weight: 650 });
-        text(ctx, f.idea, x + 12, y + 43, { size: 8.4, mono: true, color: '#828d9f' });
-        text(ctx, 'use: ' + f.context, x + 12, y + 60, { size: 8, mono: true, color: '#596375' });
+        text(ctx, f.name, x + 12, y + (compact ? 20 : 24), { size: compact ? 11.5 : 12, mono: true, color: on ? f.color : '#e9edf5', weight: 650 });
+        text(ctx, f.idea, x + 12, y + (compact ? 35 : 43), { size: 8.4, mono: true, color: '#828d9f' });
+        text(ctx, 'use: ' + f.context, x + 12, y + (compact ? 49 : 60), { size: 8, mono: true, color: '#596375' });
 
         const bw = cw - 24;
-        text(ctx, `params ${f.params}`, x + 12, y + ch - 28, { size: 8.2, mono: true, color: '#5ee0ff' });
-        text(ctx, `FLOPs ${f.flops}`, x + cw - 12, y + ch - 28, { size: 8.2, mono: true, color: '#ff9d5c', align: 'right' });
-        rr(ctx, x + 12, y + ch - 18, bw, 6, 3); ctx.fillStyle = '#151a23'; ctx.fill();
-        rr(ctx, x + 12, y + ch - 18, Math.max(4, bw * clamp(i === 3 ? 0.55 : i === 0 ? 0.45 : i === 1 ? 0.15 : 0.25, 0, 1)), 6, 3);
+        text(ctx, `params ${f.params}`, x + 12, y + ch - (compact ? 22 : 28), { size: 8.2, mono: true, color: '#5ee0ff' });
+        text(ctx, `FLOPs ${f.flops}`, x + cw - 12, y + ch - (compact ? 22 : 28), { size: 8.2, mono: true, color: '#ff9d5c', align: 'right' });
+        rr(ctx, x + 12, y + ch - (compact ? 12 : 18), bw, 6, 3); ctx.fillStyle = '#151a23'; ctx.fill();
+        rr(ctx, x + 12, y + ch - (compact ? 12 : 18), Math.max(4, bw * clamp(i === 3 ? 0.55 : i === 0 ? 0.45 : i === 1 ? 0.15 : 0.25, 0, 1)), 6, 3);
         ctx.fillStyle = f.color; ctx.globalAlpha = 0.8; ctx.fill(); ctx.globalAlpha = 1;
 
         famBoxes.push({ x, y, w: cw, h: ch, i });
@@ -276,6 +306,9 @@ export default {
     function draw(dt) {
       st.t += dt;
       const { ctx, w: W, h: H } = s;
+      const compact = W < 560;
+      const wantH = compact ? (st.view === 'depthwise' ? 596 : st.view === 'bottleneck' ? 390 : 514) : null;
+      if (compact !== st.tall || (compact && st.wantH !== wantH)) { st.tall = compact; st.wantH = wantH; s.setHeight(wantH); }
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
 
       text(ctx, 'Efficient architecture design — less compute for the same quality', 20, 26, { size: 13, mono: true, color: '#e9edf5' });

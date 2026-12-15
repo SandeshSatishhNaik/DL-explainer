@@ -151,6 +151,8 @@ export default {
     function draw(dt) {
       st.t += dt;
       const { ctx, w: W, h: H } = s;
+      const compact = W < 560;
+      if (compact !== st.tall) { st.tall = compact; s.setHeight(compact ? 590 : null); }
       const N = st.N, m = st.mode, md = MODES[m], plans = st.plans, plan = plans[m];
       if (st.running) {
         st.shown = Math.min(plan.length, st.shown + dt * st.speed);
@@ -162,7 +164,8 @@ export default {
       const bp = bestI >= 0 ? plan[bestI] : null;
 
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
-      const top = 58, padL = 58, sz = Math.max(140, Math.min(W - padL - 150, H - top - 48));
+      const sz = compact ? Math.max(140, Math.min(W - 78, 300)) : Math.max(140, Math.min(W - 58 - 150, H - 58 - 48));
+      const top = compact ? 62 : 58, padL = compact ? 40 : 58;
       const xAt = x => padL + x * sz, yAt = y => top + (1 - y) * sz;
 
       // ---------- header ----------
@@ -214,10 +217,12 @@ export default {
       }
 
       // ---------- right column: running-best curve + latest trials ----------
-      const sx = padL + sz + 26, sy = top + 22, sh = clamp(sz - 122, 64, 170);
-      const bx = sx + 24, bw = Math.max(80, W - bx - 16), logY = top + sz - 78;
-      text(ctx, 'running best accuracy', sx, top + 11, { size: 9.5, mono: true, color: C.dim });
-      text(ctx, bp ? bp.acc.toFixed(3) : '—', W - 16, top + 11, { size: 10.5, mono: true, weight: 650, color: C.acid, align: 'right' });
+      const sx = compact ? 20 : padL + sz + 26, sy = compact ? top + sz + 68 : top + 22;
+      const sh = compact ? 54 : clamp(sz - 122, 64, 170);
+      const bx = compact ? 62 : sx + 24, bw = Math.max(80, W - bx - 16), logY = compact ? sy + sh + 32 : top + sz - 78;
+      const rh = compact ? sy - 10 : top + 11;
+      text(ctx, 'running best accuracy', sx, rh, { size: 9.5, mono: true, color: C.dim });
+      text(ctx, bp ? bp.acc.toFixed(3) : '—', W - 16, rh, { size: 10.5, mono: true, weight: 650, color: C.acid, align: 'right' });
       ctx.save(); rr(ctx, bx, sy, bw, sh, 5); ctx.fillStyle = '#0a0d14'; ctx.fill(); ctx.strokeStyle = '#1d222d'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
       const Ys = v => sy + sh - clamp((v - SY0) / (SY1 - SY0), 0, 1) * sh;
       const Xs = i => bx + (plan.length <= 1 ? 0.5 : i / (plan.length - 1)) * bw;

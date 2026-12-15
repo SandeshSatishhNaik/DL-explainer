@@ -19,6 +19,7 @@ export function scaffold(root, opts = {}) {
     layout, main: mainCol, side, stage,
     canvas: stage.canvas, ctx: stage.ctx,
     get w() { return stage.w; }, get h() { return stage.h; },
+    setHeight(px) { stage.setHeight(px); },
     dispose() { stage.dispose(); },
   };
 }

@@ -70,3 +70,15 @@
   box-shadow:0 8px 24px -14px rgba(0,0,0,.9);
 }
 .overlay-note b{color:var(--acid)}
+
+@media (max-width:640px){
+  .stage.tall{min-height:300px}
+  .layerstrip{padding:9px 10px;gap:8px}
+  .layerpill{padding:8px 12px;font-size:11px;min-height:36px}
+  .tabs{overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{padding:10px 12px;font-size:12.5px;white-space:nowrap}
+  .hint{white-space:pre-wrap;max-width:85%}
+  .overlay-note{left:8px;bottom:8px;font-size:10px;padding:5px 8px;max-width:calc(100% - 16px)}
+  .mx i{width:26px;height:26px;font-size:10.5px}
+}

@@ -60,19 +60,30 @@ export default {
     kit.loop((dt) => {
       if (st.auto) { st.acc += dt; if (st.acc >= PERIOD) { st.acc -= PERIOD; resample(); } } else st.acc = 0;
       const ctx = s.ctx, W = s.w, H = s.h, p = st.p, q = 1 - p;
+      const compact = W < 560;
+      if (compact !== st.tall) { st.tall = compact; s.setHeight(compact ? 620 : null); }
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
       const pad = clamp(Math.min(W, H) * 0.045, 14, 22);
 
       // header
-      text(ctx, `Dropout · forward pass #${st.pass}`, pad, pad + 13, { size: 13, weight: 600, color: AC.ink });
-      text(ctx, `p = ${p.toFixed(2)}   keep q = 1 − p = ${q.toFixed(2)}`, W - pad, pad + 13, { size: 11, mono: true, weight: 600, color: AC.acid, align: 'right' });
-      text(ctx, 'Every unit survives independently with probability q = 1 − p.', pad, pad + 31, { size: 10, mono: true, color: AC.dim });
-      text(ctx, st.auto ? 'auto · re-sample every 0.6 s' : 'manual · press Re-sample', W - pad, pad + 31, { size: 9.5, mono: true, color: st.auto ? AC.acid : AC.dimmer, align: 'right' });
+      if (compact) {
+        text(ctx, `Dropout · forward pass #${st.pass}`, pad, pad + 13, { size: 12.5, weight: 600, color: AC.ink });
+        text(ctx, `p = ${p.toFixed(2)} · q = ${q.toFixed(2)}`, W - pad, pad + 13, { size: 10.5, mono: true, weight: 600, color: AC.acid, align: 'right' });
+        text(ctx, 'Each unit survives with probability q = 1 − p.', pad, pad + 30, { size: 10, mono: true, color: AC.dim });
+        text(ctx, st.auto ? 'auto · re-sample every 0.6 s' : 'manual · press Re-sample', pad, pad + 45, { size: 9.5, mono: true, color: st.auto ? AC.acid : AC.dimmer });
+      } else {
+        text(ctx, `Dropout · forward pass #${st.pass}`, pad, pad + 13, { size: 13, weight: 600, color: AC.ink });
+        text(ctx, `p = ${p.toFixed(2)}   keep q = 1 − p = ${q.toFixed(2)}`, W - pad, pad + 13, { size: 11, mono: true, weight: 600, color: AC.acid, align: 'right' });
+        text(ctx, 'Every unit survives independently with probability q = 1 − p.', pad, pad + 31, { size: 10, mono: true, color: AC.dim });
+        text(ctx, st.auto ? 'auto · re-sample every 0.6 s' : 'manual · press Re-sample', W - pad, pad + 31, { size: 9.5, mono: true, color: st.auto ? AC.acid : AC.dimmer, align: 'right' });
+      }
 
-      const top = pad + 46, hh = H - pad - top, lw = W * 0.56, rx = pad + lw + 16, rw = W - pad - rx;
+      const top = compact ? pad + 58 : pad + 46;
+      const hh = H - pad - top, lw = compact ? W - 2 * pad : W * 0.56;
+      const rx = compact ? pad : pad + lw + 16, rw = compact ? W - 2 * pad : W - pad - rx;
 
       // ---------- network ----------
-      const netTop = top + 26, netH = hh - 26, dy = clamp((netH - 34) / 7, 10, 46), r = clamp(dy * 0.34, 5.5, 14);
+      const netTop = top + 26, netH = compact ? 196 : hh - 26, dy = clamp((netH - 34) / 7, 10, 46), r = clamp(dy * 0.34, 5.5, 14);
       const cy = netTop + netH / 2, xs = LX.map((_, i) => pad + lw * (0.11 + 0.78 * i / 2));
       const ys = LX.map((n) => Array.from({ length: n }, (_, k) => cy - (k - (n - 1) / 2) * dy));
       for (let l = 0; l < 3; l++) text(ctx, `${NAMES[l]} · ${LX[l]}`, xs[l], top + 8, { size: 9.5, color: AC.dimmer, align: 'center' });
@@ -99,7 +110,7 @@ export default {
         }
       }
       // ---------- right column: this pass ----------
-      const hA = 146, yA = top;
+      const hA = 146, yA = compact ? top + 26 + netH + 14 : top;
       rr(ctx, rx, yA, rw, hA, 10); ctx.fillStyle = '#0e1118'; ctx.fill(); ctx.strokeStyle = '#1a202c'; ctx.lineWidth = 1; ctx.stroke();
       text(ctx, 'THIS FORWARD PASS', rx + 12, yA + 16, { size: 9, weight: 600, color: AC.dimmer });
       text(ctx, 'white tick = expected value', rx + rw - 12, yA + 16, { size: 8.5, color: AC.dimmer, align: 'right' });
@@ -118,7 +129,7 @@ export default {
       text(ctx, `2^${TOT_U} = ${fmtInt(SUB)}`, rx + rw - 12, yA + 132, { size: 10.5, mono: true, weight: 600, color: AC.rose, align: 'right' });
 
       // ---------- right column: inference-time scaling ----------
-      const yC = top + hA + 8, hC = hh - hA - 8, trainSum = ACT.reduce((a, v, j) => a + v * st.m[1][j], 0), testScaled = q * ASUM;
+      const yC = compact ? yA + hA + 12 : top + hA + 8, hC = compact ? 150 : hh - hA - 8, trainSum = ACT.reduce((a, v, j) => a + v * st.m[1][j], 0), testScaled = q * ASUM;
       rr(ctx, rx, yC, rw, hC, 10); ctx.fillStyle = '#0e1118'; ctx.fill(); ctx.strokeStyle = '#1a202c'; ctx.lineWidth = 1; ctx.stroke();
       text(ctx, 'Inference-time scaling · hidden layer', rx + 12, yC + 17, { size: 11, weight: 600, color: AC.ink });
       text(ctx, `test activations × (1 − p) = ${q.toFixed(2)} — matches E[train]`, rx + 12, yC + 32, { size: 9, color: AC.dim });

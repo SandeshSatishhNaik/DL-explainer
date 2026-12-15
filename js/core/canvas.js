@@ -37,13 +37,19 @@ export function createStage(container, opts = {}) {
     get w() { return state.w; },
     get h() { return state.h; },
     fit,
+    // Narrow screens: let a module request a taller stage (px) or reset to the CSS default (null).
+    setHeight(px) {
+      if (px == null) { el.style.aspectRatio = ''; el.style.height = ''; el.style.minHeight = ''; }
+      else { el.style.aspectRatio = 'auto'; el.style.minHeight = px + 'px'; el.style.height = px + 'px'; }
+    },
     clear(color = '#0b0d12') { ctx.fillStyle = color; ctx.fillRect(0, 0, state.w, state.h); },
     dispose() { ro.disconnect(); el.remove(); },
   };
 }
 
 export function rr(ctx, x, y, w, h, r) {
-  r = Math.min(r, w / 2, h / 2);
+  if (w <= 0 || h <= 0) return;
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -107,13 +113,67 @@ export function arrow(ctx, x1, y1, x2, y2, color = '#828d9f', lw = 1.4, head = 7
 }
 
 export function text(ctx, str, x, y, o = {}) {
+  const fam = o.mono ? 'ui-monospace,Consolas,monospace' : 'ui-sans-serif,system-ui,sans-serif';
+  const weight = o.weight || 400;
+  const align = o.align || 'left';
+  let size = o.size || 11, s = String(str);
   ctx.save();
-  ctx.font = `${o.weight || 400} ${o.size || 11}px ${o.mono ? 'ui-monospace,Consolas,monospace' : 'ui-sans-serif,system-ui,sans-serif'}`;
+  ctx.font = `${weight} ${size}px ${fam}`;
+  // Keep text inside the canvas: shrink a little, then cut with an ellipsis and clamp x.
+  const tr = ctx.getTransform ? ctx.getTransform() : null;
+  const sc = tr && tr.a > 0.2 ? tr.a : 1;
+  const CW = ctx.canvas.width / sc;
+  const pad = o.pad != null ? o.pad : 6;
+  // width available from x to the canvas edge (follows the alignment)
+  const avail = align === 'left' ? CW - pad - x : align === 'right' ? x - pad : 2 * Math.min(x - pad, CW - pad - x);
+  const reqW = Math.max(20, Math.min(CW - pad * 2, avail, o.maxW || 1e9));
+  let w = ctx.measureText(s).width;
+  if (w > reqW) {
+    const minSize = o.minSize || Math.max(7.5, size * 0.74);
+    const ns = Math.max(minSize, size * reqW / w);
+    if (ns < size) { size = ns; ctx.font = `${weight} ${size}px ${fam}`; w = ctx.measureText(s).width; }
+  }
+  if (w > reqW) {
+    let n = s.length;
+    while (n > 1 && ctx.measureText(s.slice(0, n) + '…').width > reqW) n--;
+    s = s.slice(0, n).trimEnd() + '…';
+    w = ctx.measureText(s).width;
+  }
+  const left = align === 'left' ? x : align === 'center' ? x - w / 2 : x - w;
+  if (left < pad) x += pad - left;
+  else if (left + w > CW - pad) x -= left + w - (CW - pad);
+  ctx.fillStyle = o.color || '#828d9f';
+  ctx.textAlign = align;
+  ctx.textBaseline = o.base || 'alphabetic';
+  if (o.alpha != null) ctx.globalAlpha = o.alpha;
+  ctx.fillText(s, x, y);
+  ctx.restore();
+}
+
+// Draw one line of text inside maxW px: shrink the font (down to o.minSize) and
+// then cut with an ellipsis if it still does not fit. x follows o.align as in text().
+export function fitText(ctx, str, x, y, maxW, o = {}) {
+  const fam = o.mono ? 'ui-monospace,Consolas,monospace' : 'ui-sans-serif,system-ui,sans-serif';
+  const weight = o.weight || 400;
+  let size = o.size || 11, s = String(str);
+  ctx.save();
+  ctx.font = `${weight} ${size}px ${fam}`;
+  let w = ctx.measureText(s).width;
+  if (w > maxW) {
+    const minSize = o.minSize || Math.max(7.5, size * 0.72);
+    const ns = Math.max(minSize, size * maxW / w);
+    if (ns < size) { size = ns; ctx.font = `${weight} ${size}px ${fam}`; w = ctx.measureText(s).width; }
+  }
+  if (w > maxW) {
+    let n = s.length;
+    while (n > 1 && ctx.measureText(s.slice(0, n) + '…').width > maxW) n--;
+    s = s.slice(0, n).trimEnd() + '…';
+  }
   ctx.fillStyle = o.color || '#828d9f';
   ctx.textAlign = o.align || 'left';
   ctx.textBaseline = o.base || 'alphabetic';
   if (o.alpha != null) ctx.globalAlpha = o.alpha;
-  ctx.fillText(str, x, y);
+  ctx.fillText(s, x, y);
   ctx.restore();
 }
 

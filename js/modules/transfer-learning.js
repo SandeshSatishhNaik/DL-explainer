@@ -105,26 +105,29 @@ export default {
 
     function draw(dt) {
       const { ctx, w: W, h: H } = s;
+      const compact = W < 560;
+      if (compact !== st.tall) { st.tall = compact; s.setHeight(compact ? 560 : null); }
       st.flow = (st.flow + dt * 0.45) % 1;
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
 
       const n = GROUPS.length;
-      const gap = 12;
-      const bw = (W - 48 - gap * (n - 1)) / n;
-      const top = 92, bh = H - 250;
+      const gap = compact ? 10 : 12;
+      const bw = compact ? (W - 32 - gap) / 2 : (W - 48 - gap * (n - 1)) / n;
+      const top = compact ? 62 : 92, bh = compact ? 104 : H - 250;
 
       text(ctx, 'Pretrained VGG16 backbone  +  your new head', 20, 28, { size: 12, mono: true, color: '#e9edf5' });
       text(ctx, 'click any block to freeze or unfreeze it', 20, 46, { size: 10, mono: true, color: '#596375' });
 
       boxes = [];
       GROUPS.forEach((g, i) => {
-        const x = 24 + i * (bw + gap);
+        const x = compact ? 16 + (i % 2) * (bw + gap) : 24 + i * (bw + gap);
+        const cy0 = compact ? top + Math.floor(i / 2) * (bh + 10) : top;
         const frozen = st.frozen.has(g.id);
         const isHead = g.id === 'head';
         const col = frozen ? '#2b3340' : isHead ? '#ff9d5c' : '#c9f24d';
 
         ctx.save();
-        rr(ctx, x, top, bw, bh, 10);
+        rr(ctx, x, cy0, bw, bh, 10);
         ctx.fillStyle = frozen ? '#0d1015' : isHead ? '#181109' : '#12160f';
         ctx.fill();
         ctx.strokeStyle = col;
@@ -137,7 +140,7 @@ export default {
         ctx.save();
         ctx.strokeStyle = frozen ? '#596375' : col;
         ctx.lineWidth = 1.6;
-        const lx = x + bw / 2, ly = top + 34;
+        const lx = x + bw / 2, ly = cy0 + (compact ? 20 : 34);
         if (frozen) {
           ctx.beginPath(); ctx.arc(lx, ly - 4, 5, Math.PI, 0); ctx.stroke();
           rr(ctx, lx - 7, ly - 4, 14, 11, 2); ctx.stroke();
@@ -147,27 +150,38 @@ export default {
         }
         ctx.restore();
 
-        text(ctx, g.name, x + bw / 2, top + 62, { size: 10, mono: true, color: frozen ? '#596375' : '#e9edf5', align: 'center' });
-        text(ctx, g.sub, x + bw / 2, top + 77, { size: 8.5, mono: true, color: '#3d4553', align: 'center' });
+        text(ctx, g.name, x + bw / 2, cy0 + (compact ? 44 : 62), { size: compact ? 9.5 : 10, mono: true, color: frozen ? '#596375' : '#e9edf5', align: 'center' });
+        text(ctx, g.sub, x + bw / 2, cy0 + (compact ? 56 : 77), { size: compact ? 8 : 8.5, mono: true, color: '#3d4553', align: 'center' });
 
         // param bar
         const maxP = Math.max(...GROUPS.map(z => z.params));
-        const ph = Math.max(2, (g.params / maxP) * (bh - 130));
-        ctx.save();
-        ctx.fillStyle = col; ctx.globalAlpha = frozen ? 0.18 : 0.75;
-        rr(ctx, x + bw / 2 - 9, top + bh - 44 - ph, 18, ph, 3);
-        ctx.fill();
-        ctx.restore();
-        text(ctx, fmt(g.params), x + bw / 2, top + bh - 26, { size: 8.5, mono: true, color: frozen ? '#3d4553' : '#828d9f', align: 'center' });
-        text(ctx, frozen ? 'frozen' : 'training', x + bw / 2, top + bh - 10, {
-          size: 8.5, mono: true, color: frozen ? '#3d4553' : col, align: 'center',
-        });
+        if (compact) {
+          const ph = Math.max(2, (g.params / maxP) * 10);
+          ctx.save();
+          ctx.fillStyle = col; ctx.globalAlpha = frozen ? 0.18 : 0.75;
+          rr(ctx, x + bw / 2 - 6, cy0 + 70 - ph, 12, ph, 3);
+          ctx.fill();
+          ctx.restore();
+          text(ctx, fmt(g.params), x + bw / 2, cy0 + 84, { size: 8.5, mono: true, color: frozen ? '#3d4553' : '#828d9f', align: 'center' });
+          text(ctx, frozen ? 'frozen' : 'training', x + bw / 2, cy0 + 97, { size: 8.5, mono: true, color: frozen ? '#3d4553' : col, align: 'center' });
+        } else {
+          const ph = Math.max(2, (g.params / maxP) * (bh - 130));
+          ctx.save();
+          ctx.fillStyle = col; ctx.globalAlpha = frozen ? 0.18 : 0.75;
+          rr(ctx, x + bw / 2 - 9, cy0 + bh - 44 - ph, 18, ph, 3);
+          ctx.fill();
+          ctx.restore();
+          text(ctx, fmt(g.params), x + bw / 2, cy0 + bh - 26, { size: 8.5, mono: true, color: frozen ? '#3d4553' : '#828d9f', align: 'center' });
+          text(ctx, frozen ? 'frozen' : 'training', x + bw / 2, cy0 + bh - 10, {
+            size: 8.5, mono: true, color: frozen ? '#3d4553' : col, align: 'center',
+          });
+        }
 
-        boxes.push({ id: g.id, x, y: top, w: bw, h: bh });
+        boxes.push({ id: g.id, x, y: cy0, w: bw, h: bh });
       });
 
       // ---- gradient flow ----
-      const gy = top + bh + 46;
+      const gy = compact ? top + 3 * bh + 20 + 44 : top + bh + 46;
       text(ctx, 'backward gradient', 24, gy - 10, { size: 9.5, mono: true, color: '#596375' });
 
       // flow line
@@ -176,19 +190,16 @@ export default {
       ctx.beginPath(); ctx.moveTo(W - 24, gy + 12); ctx.lineTo(24, gy + 12); ctx.stroke();
       ctx.restore();
 
-      // find the boundary: gradient can only reach layers that are trainable
-      let firstTrainable = n;
-      for (let i = n - 1; i >= 0; i--) {
-        if (!st.frozen.has(GROUPS[i].id) || GROUPS[i].id === 'head') firstTrainable = i;
-      }
       // actually gradient flows until the first frozen layer blocks it
       let boundary = n;
       for (let i = n - 1; i >= 0; i--) {
         if (st.frozen.has(GROUPS[i].id)) { boundary = i; break; }
       }
 
+      // phone: one tick per block, spread along the flow strip
+      const tickX = i => compact ? 24 + (i + 0.5) * (W - 48) / n : 24 + i * (bw + gap) + bw / 2;
       for (let i = 0; i < n; i++) {
-        const x = 24 + i * (bw + gap) + bw / 2;
+        const x = tickX(i);
         const blocked = i < boundary;
         ctx.save();
         ctx.strokeStyle = blocked ? '#3a1f26' : '#c9f24d';
@@ -196,6 +207,7 @@ export default {
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x, gy - 2); ctx.lineTo(x, gy + 26); ctx.stroke();
         ctx.restore();
+        if (compact) text(ctx, GROUPS[i].id === 'head' ? 'head' : 'B' + (i + 1), x, gy + 38, { size: 8, mono: true, color: blocked ? '#596375' : '#828d9f', align: 'center' });
         if (blocked) {
           // barrier
           ctx.save();
@@ -206,8 +218,8 @@ export default {
       }
 
       // animated pulses travelling right to left, stopping at boundary
-      const spanStart = 24 + boundary * (bw + gap) + bw / 2;
-      const spanEnd = 24 + (n - 1) * (bw + gap) + bw / 2;
+      const spanStart = tickX(boundary);
+      const spanEnd = tickX(n - 1);
       for (let k = 0; k < 5; k++) {
         const t = (st.flow + k / 5) % 1;
         const px = spanEnd - t * (spanEnd - spanStart);
@@ -219,7 +231,10 @@ export default {
         ctx.restore();
       }
 
-      if (boundary < n) {
+      if (compact) {
+        if (boundary < n) text(ctx, 'gradient stops here — frozen weights get no update', W / 2, gy + 58, { size: 9, mono: true, color: '#ff6b8a', align: 'center' });
+        else text(ctx, 'gradient reaches every block — full fine-tune', W / 2, gy + 58, { size: 9, mono: true, color: '#c9f24d', align: 'center' });
+      } else if (boundary < n) {
         text(ctx, 'gradient stops here — frozen weights receive no update',
           24 + boundary * (bw + gap) + bw / 2 + 8, gy + 42, { size: 9, mono: true, color: '#ff6b8a' });
       } else {
@@ -228,8 +243,13 @@ export default {
 
       // grand total
       const T = total(), tr = trainable();
-      text(ctx, `${fmt(tr)} / ${fmt(T)} trainable  (${((tr / T) * 100).toFixed(1)}%)`, 24, H - 22, { size: 11, mono: true, color: '#e9edf5' });
-      text(ctx, `${(st.data / 1000).toFixed(0)}K labelled images`, W - 24, H - 22, { size: 11, mono: true, color: '#5ee0ff', align: 'right' });
+      if (compact) {
+        text(ctx, `${fmt(tr)} / ${fmt(T)} trainable  (${((tr / T) * 100).toFixed(1)}%)`, 24, H - 36, { size: 10.5, mono: true, color: '#e9edf5' });
+        text(ctx, `${(st.data / 1000).toFixed(0)}K labelled images`, 24, H - 18, { size: 10.5, mono: true, color: '#5ee0ff' });
+      } else {
+        text(ctx, `${fmt(tr)} / ${fmt(T)} trainable  (${((tr / T) * 100).toFixed(1)}%)`, 24, H - 22, { size: 11, mono: true, color: '#e9edf5' });
+        text(ctx, `${(st.data / 1000).toFixed(0)}K labelled images`, W - 24, H - 22, { size: 11, mono: true, color: '#5ee0ff', align: 'right' });
+      }
     }
 
     s.canvas.addEventListener('pointerup', (e) => {

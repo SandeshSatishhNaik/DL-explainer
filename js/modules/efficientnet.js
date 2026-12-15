@@ -92,11 +92,13 @@ export default {
 
     function draw(dt) {
       const { ctx, w: W, h: H } = s;
+      const compact = W < 560;
+      if (compact !== st.tall) { st.tall = compact; s.setHeight(compact ? 650 : null); }
       st.grow = Math.min(1, st.grow + dt * 1.6);
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
 
       const f = factors();
-      const leftW = W * 0.52;
+      const leftW = compact ? W : W * 0.52;
 
       text(ctx, 'EfficientNet — compound scaling', 20, 26, { size: 13, mono: true, color: '#e9edf5' });
       text(ctx, `φ = ${st.phi}`, W - 20, 26, { size: 13, mono: true, color: '#c9f24d', align: 'right', weight: 600 });
@@ -104,7 +106,7 @@ export default {
         20, 44, { size: 10, mono: true, color: '#596375' });
 
       // ---------- gauges ----------
-      const gx = 24, gw = leftW - 48;
+      const gx = compact ? 20 : 24, gw = compact ? W - 40 : leftW - 48;
       const gauges = [
         { name: 'depth', label: 'd = α^φ', val: f.d, base: 1, max: Math.pow(ALPHA, 7), color: '#c9f24d', extra: `${Math.round(f.d * 16)} blocks` },
         { name: 'width', label: 'w = β^φ', val: f.w, base: 1, max: Math.pow(BETA, 7), color: '#5ee0ff', extra: `${Math.round(f.w * 32)} channels` },
@@ -155,8 +157,8 @@ export default {
       text(ctx, `params ∝ w²·d   ·   FLOPs ∝ w²·d·r²`, gx, cy0 + 20, { size: 9, mono: true, color: '#3d4553' });
 
       // ---------- real ladder chart ----------
-      const cx = leftW + 14, cw = W - cx - 30;
-      const cyTop = 74, chH = H - cyTop - 54;
+      const cx = compact ? 42 : leftW + 14, cw = compact ? W - cx - 20 : W - cx - 30;
+      const cyTop = compact ? 316 : 74, chH = compact ? 280 : H - cyTop - 54;
       if (cw > 90) {
         text(ctx, 'real EfficientNet ladder', cx, cyTop - 10, { size: 9.5, mono: true, color: '#596375' });
 

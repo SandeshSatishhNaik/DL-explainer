@@ -286,6 +286,53 @@ select option{background:#10141d}
   .mod-title{font-size:26px}
 }
 
+/* wide tables scroll inside their own box */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;border:1px solid var(--line);border-radius:10px;margin:0 0 16px}
+.tbl-wrap .tbl{margin:0;border:0;border-radius:0}
+
+/* ---------- phone ---------- */
+@media (max-width:640px){
+  .btn{padding:9px 14px;font-size:12.5px;min-height:38px}
+  .btn.sm{font-size:12px;padding:8px 11px;min-height:36px}
+  .topbar .btn.sm{padding:8px 10px}
+  .mod-head{margin-bottom:18px}
+  .mod-kicker{gap:6px;margin-bottom:11px}
+  .mod-title{font-size:25px;letter-spacing:-.6px;margin-bottom:8px}
+  .mod-blurb{font-size:14px;line-height:1.6}
+  .viz-layout,.viz-layout.side-left{grid-template-columns:minmax(0,1fr);gap:14px;margin:18px 0 24px}
+  .panel-head{font-size:10px;padding:10px 12px 10px 24px}
+  .panel-body{padding:13px 12px;gap:14px}
+  .field-top label{font-size:12.5px}
+  .field-top output{font-size:12px;padding:2px 8px}
+  select{font-size:16px;padding:11px 30px 11px 12px}
+  .seg button{padding:9px 6px;font-size:12px;min-height:36px}
+  .switch{min-height:36px;gap:10px}
+  .switch .track{width:38px;height:22px}
+  .switch .track::after{width:18px;height:18px}
+  .switch input:checked + .track::after{left:18px}
+  .switch span.lbl{font-size:12.5px}
+  input[type=range]{height:34px}
+  input[type=range]::-webkit-slider-runnable-track{height:6px}
+  input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-8px}
+  input[type=range]::-moz-range-track{height:6px}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px}
+  .read{padding:9px 11px;font-size:12px}
+  .read b{font-size:12px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+  .kpi b{font-size:16px}
+  .prose h3{font-size:11px;margin:26px 0 10px}
+  .prose p{font-size:14px;line-height:1.7}
+  .prose ul li,.prose ol li{font-size:13.5px;line-height:1.65}
+  .formula{font-size:12px;padding:12px 13px}
+  .code{font-size:11px;padding:12px 13px}
+  .tbl{font-size:12px}
+  .tbl th,.tbl td{padding:8px 10px}
+  .cards{grid-template-columns:1fr}
+  .card{min-height:0;padding:14px 14px 15px}
+  .card p{font-size:12.5px;max-width:none}
+  .callout{font-size:13px;padding:12px 13px}
+}
+
 /* overview cards */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));gap:12px;margin-top:16px}
 .card{

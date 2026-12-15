@@ -125,10 +125,68 @@ export default {
     function draw(dt) {
       st.t += dt;
       const { ctx, w: W, h: H } = s;
+      const compact = W < 560;
+      const A0 = arch(), n0 = A0.layers.length;
+      const dTopC = 206, rowHC = 34, rgC = 8;
+      const wantH = dTopC + n0 * (rowHC + rgC) - rgC + 36;
+      if (compact !== st.tall || (compact && st.wantH !== wantH)) {
+        st.tall = compact; st.wantH = wantH;
+        s.setHeight(compact ? wantH : null);
+      }
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
 
       text(ctx, 'Deep learning development workflow in TensorFlow / Keras', 20, 26, { size: 13.5, mono: true, color: '#e9edf5' });
       text(ctx, 'click any stage to see what happens there and the Keras code that does it', 20, 44, { size: 9.8, mono: true, color: '#596375' });
+
+      // ---------- phone: 3 x 2 pipeline, one row per layer ----------
+      if (compact) {
+        const gap = 8, bw = (W - 40 - gap * 2) / 3, bh = 48, top = 64;
+        boxes = [];
+        STEPS.forEach((step, i) => {
+          const x = 20 + (i % 3) * (bw + gap), y = top + Math.floor(i / 3) * (bh + 12);
+          const on = i === st.step, done = i < st.step;
+          const col = on ? '#c9f24d' : done ? '#4ade80' : '#2b3340';
+          ctx.save();
+          rr(ctx, x, y, bw, bh, 8);
+          ctx.fillStyle = on ? '#12160f' : '#0e1117'; ctx.fill();
+          ctx.strokeStyle = col; ctx.lineWidth = on ? 2 : 1.2;
+          if (on) { ctx.shadowColor = col; ctx.shadowBlur = 10; }
+          ctx.stroke(); ctx.restore();
+          const [num, label] = step.name.split(' · ');
+          text(ctx, `${num} · ${label}`, x + bw / 2, y + 19, { size: 9.5, mono: true, color: on ? '#e9edf5' : col, align: 'center', weight: on ? 700 : 500 });
+          text(ctx, step.sub, x + bw / 2, y + 35, { size: 8.5, mono: true, color: on ? '#b9c4d4' : '#596375', align: 'center' });
+          if (on) {
+            const px = x + 8 + ((st.t * 0.35) % 1) * (bw - 16);
+            ctx.save(); ctx.fillStyle = '#c9f24d'; ctx.shadowColor = '#c9f24d'; ctx.shadowBlur = 8;
+            ctx.beginPath(); ctx.arc(px, y + bh - 5, 2.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+          }
+          boxes.push({ x, y, w: bw, h: bh, i });
+        });
+
+        const dTop = dTopC;
+        text(ctx, 'The model built in step 3 — a Multilayer Perceptron for MNIST', 20, dTop - 12, { size: 9.8, mono: true, color: '#596375' });
+        A0.layers.forEach((layer, i) => {
+          const y = dTop + i * (rowHC + rgC);
+          const isIn = layer.kind === 'in', isOut = layer.kind === 'out';
+          const col = isIn ? '#5ee0ff' : isOut ? '#ff9d5c' : '#c9f24d';
+          ctx.save();
+          rr(ctx, 20, y, W - 40, rowHC, 8);
+          ctx.fillStyle = '#0e1117'; ctx.fill();
+          ctx.strokeStyle = col; ctx.globalAlpha = 0.65; ctx.lineWidth = 1.2; ctx.stroke();
+          ctx.restore();
+          const dots = isIn ? 4 : isOut ? 3 : Math.min(5, Math.max(2, Math.round(st.units / 32) + 1));
+          for (let k = 0; k < dots; k++) {
+            ctx.save(); ctx.fillStyle = col; ctx.globalAlpha = 0.85;
+            ctx.beginPath(); ctx.arc(36 + k * 9, y + rowHC / 2, 2.6, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+          }
+          text(ctx, layer.name, 36 + dots * 9 + 6, y + rowHC / 2 + 3.5, { size: 9.8, mono: true, color: col, weight: 650 });
+          text(ctx, `shape ${layer.shape} · ${isIn ? 'input' : fmtInt(layer.params) + ' params'}`, W - 32, y + rowHC / 2 + 3.5, { size: 9, mono: true, color: isIn ? '#5ee0ff' : '#c9d2df', align: 'right' });
+        });
+
+        text(ctx, `activation ${st.act} · softmax over 10 digits · total ${fmtInt(A0.total)} params`, 20, H - 14, { size: 9.5, mono: true, color: '#828d9f' });
+        s.canvas.style.cursor = 'pointer';
+        return;
+      }
 
       // ---------- pipeline strip ----------
       const gap = 8, bw = (W - 40 - gap * 5) / 6, top = 70, bh = 64;

@@ -295,8 +295,9 @@ export default {
 
     function draw(dt) {
       const { ctx, w: W, h: H } = s;
+      const compact = W < 560;
       orbit.tick(dt);
-      orbit.resize(W, H, Math.min(H * 0.21, W * 0.12));
+      orbit.resize(W, H, compact ? Math.min(H * 0.19, W * 0.10) : Math.min(H * 0.21, W * 0.12));
       orbit.cy = H * 0.47;
 
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
@@ -387,7 +388,7 @@ export default {
         text(ctx, lbl, lx + 13, H - 16, { size: 9.5, mono: true, color: '#828d9f' });
         lx += 22 + textWidth(lbl) + 10;
       });
-      text(ctx, 'feature maps computed live from the digit', W - 18, H - 16, { size: 9.5, mono: true, color: '#596375', align: 'right' });
+      if (!compact) text(ctx, 'feature maps computed live from the digit', W - 18, H - 16, { size: 9.5, mono: true, color: '#596375', align: 'right' });
     }
 
     function textWidth(str) { return str.length * 5.6; }

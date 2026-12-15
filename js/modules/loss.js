@@ -53,39 +53,53 @@ export default {
 
     function draw() {
       const { ctx, w: W, h: H } = s;
+      const compact = W < 560;
+      if (compact !== st.tall) { st.tall = compact; s.setHeight(compact ? 600 : null); }
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
       const S = STYLE[st.mode];
       const splitX = W * 0.56;
 
       // ---- loss curve ----
-      const b1 = { x: 58, y: 56, w: splitX - 92, h: H - 132 };
+      const b1 = compact ? { x: 54, y: 136, w: W - 72, h: 176 } : { x: 58, y: 56, w: splitX - 92, h: H - 132 };
       const o1 = { xmin: 0, xmax: 1, ymin: 0, ymax: st.mode === 'mse' ? 1.05 : 5 };
       const ax1 = axes(ctx, b1, { ...o1, gx: 5, gy: 5 });
+      ctx.save(); ctx.beginPath(); ctx.rect(b1.x, b1.y, b1.w, b1.h); ctx.clip();
       plotFn(ctx, b1, loss, { ...o1, color: S.color, lw: 2.4 });
+      ctx.restore();
       text(ctx, S.name, 20, 22, { size: 11.5, mono: true, color: S.color });
       text(ctx, S.f, 20, 40, { size: 10.5, mono: true, color: '#596375' });
-      text(ctx, 'p  (probability of true class)', b1.x + b1.w / 2, H - 34, { size: 10, color: '#596375', align: 'center' });
+      text(ctx, 'p  (probability of true class)', b1.x + b1.w / 2, compact ? b1.y + b1.h + 34 : H - 34, { size: 10, color: '#596375', align: 'center' });
       text(ctx, 'loss', b1.x - 10, b1.y + 10, { size: 9.5, mono: true, color: '#596375', align: 'right' });
       [0, 0.5, 1].forEach(v => text(ctx, v.toFixed(1), ax1.X(v), b1.y + b1.h + 15, { size: 9, mono: true, color: '#3d4553', align: 'center' }));
 
       pointMarker(ctx, b1, st.p, Math.min(loss(st.p), o1.ymax), { ...o1, color: S.color, r: 5 });
 
       // ---- derivative panel ----
-      const b2 = { x: splitX + 24, y: 56, w: W - splitX - 70, h: H - 132 };
+      const b2 = compact ? { x: 54, y: 384, w: W - 72, h: 120 } : { x: splitX + 24, y: 56, w: W - splitX - 70, h: H - 132 };
       const o2 = { xmin: 0, xmax: 1, ymin: -6, ymax: 2 };
       const ax2 = axes(ctx, b2, { ...o2, gx: 3, gy: 4 });
+      ctx.save(); ctx.beginPath(); ctx.rect(b2.x, b2.y, b2.w, b2.h); ctx.clip();
       plotFn(ctx, b2, grad, { ...o2, color: '#5ee0ff', lw: 2 });
-      text(ctx, 'dL/dp   (gradient strength)', splitX + 24, 22, { size: 10.5, mono: true, color: '#5ee0ff' });
+      ctx.restore();
+      text(ctx, 'dL/dp   (gradient strength)', compact ? 20 : splitX + 24, compact ? 372 : 22, { size: 10.5, mono: true, color: '#5ee0ff' });
       const gv = Math.max(o2.ymin, Math.min(o2.ymax, grad(st.p)));
       pointMarker(ctx, b2, st.p, gv, { ...o2, color: '#5ee0ff', r: 4.5 });
       [0, 0.5, 1].forEach(v => text(ctx, v.toFixed(1), ax2.X(v), b2.y + b2.h + 15, { size: 9, mono: true, color: '#3d4553', align: 'center' }));
 
       // ---- big numeric readout ----
-      const by = H - 52;
-      text(ctx, `p = ${st.p.toFixed(3)}`, 24, by, { size: 13, mono: true, color: '#e9edf5' });
-      text(ctx, `y = ${st.y}`, 24 + 130, by, { size: 13, mono: true, color: '#828d9f' });
-      text(ctx, `L = ${loss(st.p).toFixed(4)}`, 24 + 210, by, { size: 13, mono: true, color: S.color });
-      text(ctx, `∂L/∂p = ${grad(st.p).toFixed(3)}`, 24 + 360, by, { size: 13, mono: true, color: '#5ee0ff' });
+      if (compact) {
+        const x2 = W * 0.5;
+        text(ctx, `p = ${st.p.toFixed(3)}`, 20, 548, { size: 12.5, mono: true, color: '#e9edf5' });
+        text(ctx, `y = ${st.y}`, x2, 548, { size: 12.5, mono: true, color: '#828d9f' });
+        text(ctx, `L = ${loss(st.p).toFixed(4)}`, 20, 574, { size: 12.5, mono: true, color: S.color });
+        text(ctx, `∂L/∂p = ${grad(st.p).toFixed(3)}`, x2, 574, { size: 12.5, mono: true, color: '#5ee0ff' });
+      } else {
+        const by = H - 16;
+        text(ctx, `p = ${st.p.toFixed(3)}`, 24, by, { size: 13, mono: true, color: '#e9edf5' });
+        text(ctx, `y = ${st.y}`, 24 + 130, by, { size: 13, mono: true, color: '#828d9f' });
+        text(ctx, `L = ${loss(st.p).toFixed(4)}`, 24 + 210, by, { size: 13, mono: true, color: S.color });
+        text(ctx, `∂L/∂p = ${grad(st.p).toFixed(3)}`, 24 + 360, by, { size: 13, mono: true, color: '#5ee0ff' });
+      }
     }
     refresh();
     kit.loop(draw);

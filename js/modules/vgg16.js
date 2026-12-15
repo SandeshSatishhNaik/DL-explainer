@@ -258,26 +258,38 @@ export default {
     let boxes = [];
     function draw() {
       const { ctx, w: W, h: H } = s;
+      const compact = W < 560;
+      const wantH = compact ? (st.view === 'params' ? 700 : 620) : null;
+      if (compact !== st.tall || (compact && st.wantH !== wantH)) { st.tall = compact; st.wantH = wantH; s.setHeight(wantH); }
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
 
       const cards = blockStats();
       const topH = H * 0.56;
       const padX = 16;
       const gap = 8;
-      const cw = (W - padX * 2 - gap * 5) / 6;
-      const cardTop = 54;
+      const cols = compact ? 3 : 6;
+      const cw = compact ? (W - padX * 2 - gap * 2) / 3 : (W - padX * 2 - gap * 5) / 6;
+      const cardTop0 = compact ? 88 : 54;
+      const hgt = compact ? 126 : topH - cardTop0 - 22;
+      const rowStride = hgt + 30;
 
       // title
       text(ctx, 'VGG16', 18, 26, { size: 20, color: '#e9edf5', weight: 660 });
-      text(ctx, '13 conv + 3 dense · 138M params · ILSVRC 2014 runner-up, then the standard backbone', 18, 44, { size: 10, mono: true, color: '#596375' });
-      text(ctx, `${st.inSize}×${st.inSize}×3 in`, W - 18, 26, { size: 10, mono: true, color: '#5ee0ff', align: 'right' });
-      text(ctx, `7×7×512 → flatten ${st.model.flat}`, W - 18, 42, { size: 10, mono: true, color: '#596375', align: 'right' });
+      if (compact) {
+        text(ctx, '13 conv + 3 dense · 138M params · ILSVRC 2014 runner-up', 18, 43, { size: 9.5, mono: true, color: '#596375' });
+        text(ctx, `${st.inSize}×${st.inSize}×3 in`, W - 18, 26, { size: 10, mono: true, color: '#5ee0ff', align: 'right' });
+        text(ctx, `7×7×512 → flatten ${st.model.flat}`, 18, 58, { size: 9.5, mono: true, color: '#596375' });
+      } else {
+        text(ctx, '13 conv + 3 dense · 138M params · ILSVRC 2014 runner-up, then the standard backbone', 18, 44, { size: 10, mono: true, color: '#596375' });
+        text(ctx, `${st.inSize}×${st.inSize}×3 in`, W - 18, 26, { size: 10, mono: true, color: '#5ee0ff', align: 'right' });
+        text(ctx, `7×7×512 → flatten ${st.model.flat}`, W - 18, 42, { size: 10, mono: true, color: '#596375', align: 'right' });
+      }
 
       boxes = [];
       cards.forEach((c, i) => {
-        const x = padX + i * (cw + gap);
+        const x = padX + (i % cols) * (cw + gap);
+        const cardTop = cardTop0 + Math.floor(i / cols) * rowStride;
         const sel = c.b === st.selBlock;
-        const hgt = topH - cardTop - 22;
         ctx.save();
         rr(ctx, x, cardTop, cw, hgt, 8);
         ctx.fillStyle = sel ? '#12160f' : '#0e1117';
@@ -345,13 +357,13 @@ export default {
       });
 
       // ---------- lower panel ----------
-      const ly0 = topH + 26;
+      const ly0 = compact ? cardTop0 + rowStride + hgt + 34 : topH + 26;
       const lh = H - ly0 - 16;
 
       if (st.view === 'params') {
         const rows = st.model.rows.filter(r => r.params > 0);
         const maxP = Math.max(...rows.map(r => r.params));
-        const bx = 150, bw = W - bx - 90;
+        const bx = compact ? 104 : 150, bw = W - bx - 90;
         let y = ly0 + 4;
         const step = Math.min(17, (lh - 10) / rows.length);
         rows.forEach(r => {
@@ -394,7 +406,7 @@ export default {
       }
 
       // annotations on block cards
-      text(ctx, 'click a block', W / 2, cardTop - 8, { size: 8.5, mono: true, color: '#3d4553', align: 'center' });
+      text(ctx, 'click a block', W / 2, cardTop0 - 8, { size: 8.5, mono: true, color: '#3d4553', align: 'center' });
     }
 
     s.canvas.addEventListener('pointerup', (e) => {

@@ -45,10 +45,12 @@ function formula(ctx, cx, cy, parts) {
 }
 
 function histPanel(ctx, x, y, w, h, vals, stt, o) {
+  const stacked = w < 420;
   rr(ctx, x, y, w, h, 10); ctx.fillStyle = '#0e1118'; ctx.fill(); ctx.strokeStyle = '#1a202c'; ctx.lineWidth = 1; ctx.stroke();
-  text(ctx, o.title, x + 12, y + 17, { size: 11, weight: 600, color: o.color });
-  text(ctx, `μ = ${stt.mean.toFixed(3)}   σ = ${stt.std.toFixed(3)}   σ² = ${stt.varr.toFixed(3)}`, x + w - 12, y + 17, { size: 10, mono: true, color: AC.dim, align: 'right' });
-  const px = x + 14, pw = w - 28, py = y + 30, ph = h - 50, yBase = py + ph;
+  text(ctx, o.title, x + 12, y + 17, { size: stacked ? 10.5 : 11, weight: 600, color: o.color });
+  if (stacked) text(ctx, `μ = ${stt.mean.toFixed(3)}   σ = ${stt.std.toFixed(3)}   σ² = ${stt.varr.toFixed(3)}`, x + 12, y + 32, { size: 9.5, mono: true, color: AC.dim });
+  else text(ctx, `μ = ${stt.mean.toFixed(3)}   σ = ${stt.std.toFixed(3)}   σ² = ${stt.varr.toFixed(3)}`, x + w - 12, y + 17, { size: 10, mono: true, color: AC.dim, align: 'right' });
+  const px = x + 14, pw = w - 28, py = y + (stacked ? 46 : 30), ph = h - (stacked ? 66 : 50), yBase = py + ph;
   let mn = Infinity, mx = -Infinity;
   for (let i = 0; i < vals.length; i++) { const v = vals[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
   const span = Math.max(1e-6, mx - mn), padv = Math.max(span * 0.07, 0.15), lo = mn - padv, hi = mx + padv;
@@ -109,6 +111,8 @@ export default {
 
     kit.loop(() => {
       const ctx = s.ctx, W = s.w, H = s.h;
+      const compact = W < 560;
+      if (compact !== st.tall) { st.tall = compact; s.setHeight(compact ? 520 : null); }
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
       const pad = clamp(Math.min(W, H) * 0.045, 14, 24);
       // raw pre-activations for 4 features (feature 1 follows the shift / scale sliders)
@@ -122,11 +126,17 @@ export default {
       const sHat = stats(hat);
 
       // header
-      text(ctx, 'Batch Normalization — one feature, 300 samples', pad, pad + 13, { size: 13, weight: 600, color: AC.ink });
-      text(ctx, 'train mode · batch statistics', W - pad, pad + 13, { size: 9.5, mono: true, color: AC.dim, align: 'right' });
-      text(ctx, 'Drag shift or scale: raw z moves — normalised ẑ stays put.', pad, pad + 31, { size: 10, mono: true, color: AC.dim });
+      if (compact) {
+        text(ctx, 'Batch Normalization — one feature, 300 samples', pad, pad + 13, { size: 12.5, weight: 600, color: AC.ink });
+        text(ctx, 'train mode · batch statistics', pad, pad + 28, { size: 9.5, mono: true, color: AC.dim });
+        text(ctx, 'Drag shift or scale: raw z moves — normalised ẑ stays put.', pad, pad + 43, { size: 9.5, mono: true, color: AC.dim });
+      } else {
+        text(ctx, 'Batch Normalization — one feature, 300 samples', pad, pad + 13, { size: 13, weight: 600, color: AC.ink });
+        text(ctx, 'train mode · batch statistics', W - pad, pad + 13, { size: 9.5, mono: true, color: AC.dim, align: 'right' });
+        text(ctx, 'Drag shift or scale: raw z moves — normalised ẑ stays put.', pad, pad + 31, { size: 10, mono: true, color: AC.dim });
+      }
 
-      const top = pad + 44, bot = H - pad, featH = clamp(H * 0.18, 64, 96), formH = 42;
+      const top = pad + (compact ? 56 : 44), bot = H - pad, featH = compact ? 132 : clamp(H * 0.18, 64, 96), formH = 42;
       const histH = Math.max(40, (bot - top - featH - formH - 8) / 2);
       histPanel(ctx, pad, top, W - 2 * pad, histH, z, sRaw, { title: 'Raw pre-activation z — before BN', color: AC.rose });
       const fy = top + histH + formH / 2;
@@ -137,23 +147,31 @@ export default {
       histPanel(ctx, pad, ny, W - 2 * pad, histH, hat, sHat, { title: 'Normalised ẑ = γ·(z − μ)/√(σ² + ε) + β — after BN', color: AC.acid });
 
       // per-feature strip
-      const y = bot - featH, cellsW = W - 2 * pad - 20 - 24, cw = cellsW / 4, cy0 = y + 20, ch = featH - 26;
+      const y = bot - featH, cellsW = compact ? W - 2 * pad - 16 - 18 : W - 2 * pad - 20 - 24, cw = cellsW / 4;
+      const cy0 = compact ? y + 32 : y + 20, ch = compact ? 0 : featH - 26;
       rr(ctx, pad, y, W - 2 * pad, featH, 10); ctx.fillStyle = '#0e1118'; ctx.fill(); ctx.strokeStyle = '#1a202c'; ctx.lineWidth = 1; ctx.stroke();
-      text(ctx, 'Per-feature view · same layer, 4 features', pad + 10, y + 13, { size: 10, weight: 600, color: AC.ink });
-      text(ctx, 'each feature uses its own μ, σ · raw z (rose, top) → ẑ (acid, bottom)', W - pad - 10, y + 13, { size: 8.5, color: AC.dim, align: 'right' });
+      text(ctx, 'Per-feature view · same layer, 4 features', pad + 10, y + 14, { size: 10, weight: 600, color: AC.ink });
+      if (compact) text(ctx, 'each feature uses its own μ, σ · rose = raw z, acid = ẑ', pad + 10, y + 27, { size: 8.5, color: AC.dim });
+      else text(ctx, 'each feature uses its own μ, σ · raw z (rose, top) → ẑ (acid, bottom)', W - pad - 10, y + 13, { size: 8.5, color: AC.dim, align: 'right' });
       for (let k = 0; k < 4; k++) {
-        const fx = pad + 10 + k * (cw + 8), rv = raws[k], sR = stats(rv), dR = Math.sqrt(sR.varr + EPS), hv = new Float64Array(N);
+        const fx = compact ? pad + 8 + k * (cw + 6) : pad + 10 + k * (cw + 8), rv = raws[k], sR = stats(rv), dR = Math.sqrt(sR.varr + EPS), hv = new Float64Array(N);
         for (let i = 0; i < N; i++) hv[i] = st.gamma * (rv[i] - sR.mean) / dR + st.beta;
         const sH = stats(hv);
-        text(ctx, FEATS[k].name, fx, cy0 + 8, { size: 10, weight: 600, color: AC.ink });
-        text(ctx, `μ ${sR.mean.toFixed(1)} σ ${sR.std.toFixed(1)} → ${sH.mean.toFixed(1)}, ${sH.std.toFixed(1)}`, fx + 18, cy0 + 8, { size: 8, mono: true, color: AC.dim });
+        if (compact) {
+          text(ctx, FEATS[k].name, fx, cy0 + 8, { size: 9.5, weight: 600, color: AC.ink });
+          text(ctx, `μ ${sR.mean.toFixed(1)} σ ${sR.std.toFixed(1)}`, fx, cy0 + 19, { size: 7.5, mono: true, color: AC.rose });
+          text(ctx, `→ ${sH.mean.toFixed(1)}, ${sH.std.toFixed(1)}`, fx, cy0 + 29, { size: 7.5, mono: true, color: AC.acid });
+        } else {
+          text(ctx, FEATS[k].name, fx, cy0 + 8, { size: 10, weight: 600, color: AC.ink });
+          text(ctx, `μ ${sR.mean.toFixed(1)} σ ${sR.std.toFixed(1)} → ${sH.mean.toFixed(1)}, ${sH.std.toFixed(1)}`, fx + 18, cy0 + 8, { size: 8, mono: true, color: AC.dim });
+        }
         let mn = Infinity, mx = -Infinity;
         for (let i = 0; i < N; i++) { const a = rv[i], b = hv[i]; if (a < mn) mn = a; if (b < mn) mn = b; if (a > mx) mx = a; if (b > mx) mx = b; }
         const span = Math.max(1e-6, mx - mn), lo = mn - span * 0.03, hi = mx + span * 0.03, NB = 16;
         const c1 = new Float64Array(NB), c2 = new Float64Array(NB);
         for (let i = 0; i < N; i++) { c1[clamp(Math.floor((rv[i] - lo) / (hi - lo) * NB), 0, NB - 1)]++; c2[clamp(Math.floor((hv[i] - lo) / (hi - lo) * NB), 0, NB - 1)]++; }
         let m1 = 1, m2 = 1; for (let i = 0; i < NB; i++) { if (c1[i] > m1) m1 = c1[i]; if (c2[i] > m2) m2 = c2[i]; }
-        const rowsTop = cy0 + 15, avail = ch - 17, rowH = (avail - 4) / 2, b1 = rowsTop + rowH, t2 = b1 + 4, b2 = t2 + rowH, bw = cw / NB;
+        const rowsTop = compact ? cy0 + 35 : cy0 + 15, avail = compact ? (y + featH - 8) - rowsTop : ch - 17, rowH = (avail - 4) / 2, b1 = rowsTop + rowH, t2 = b1 + 4, b2 = t2 + rowH, bw = cw / NB;
         if (lo < 0 && hi > 0) {
           const x0 = fx + (-lo) / (hi - lo) * cw;
           ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#2f3a4c'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, rowsTop); ctx.lineTo(x0, b2); ctx.stroke(); ctx.restore();

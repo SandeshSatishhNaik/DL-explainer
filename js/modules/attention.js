@@ -94,11 +94,13 @@ export default {
 
       const A = attention();
       const n = TOKENS.length;
-      const cell = clamp(Math.min((W * 0.48) / n, (H - 150) / n), 18, 36);
+      const compact = W < 560;
+      if (compact !== st.tall) { st.tall = compact; s.setHeight(compact ? 690 : null); }
+      const cell = compact ? 28 : clamp(Math.min((W * 0.48) / n, (H - 150) / n), 18, 36);
       const mw = cell * n;
-      const x0 = 96, y0 = 104;
-      const rightX = x0 + mw + 34;
-      const rightW = W - rightX - 22;
+      const x0 = compact ? 66 : 96, y0 = compact ? 100 : 104;
+      const rightX = compact ? 20 : x0 + mw + 34;
+      const rightW = compact ? W - 40 : W - rightX - 22;
 
       text(ctx, 'Self-attention', 20, 24, { size: 13, mono: true, color: '#e9edf5' });
       text(ctx, 'every token produces a query, a key and a value; the query decides which keys to look at', 20, 42,
@@ -166,17 +168,18 @@ export default {
       text(ctx, 'query  ↓', 0, 0, { size: 8.5, mono: true, color: '#3d4553', align: 'center' });
       ctx.restore();
 
-      text(ctx, 'click a row to pick that query', x0, y0 + mw + 16, { size: 9, mono: true, color: '#3d4553' });
+      text(ctx, 'click a row to pick that query', x0, y0 + mw + (compact ? 18 : 16), { size: 9, mono: true, color: '#3d4553' });
 
-      // ---------- right panel ----------
-      if (rightW > 120) {
+      // ---------- right panel (below the matrix on phones) ----------
+      if (compact || rightW > 120) {
         const qTok = TOKENS[st.q];
-        text(ctx, `query: "${qTok}"`, rightX, y0 - 14, { size: 10.5, mono: true, color: '#c9f24d' });
-        text(ctx, `d_k = ${A.dk}`, rightX + rightW, y0 - 14, { size: 9, mono: true, color: '#596375', align: 'right' });
+        const hy = compact ? y0 + mw + 46 : y0 - 14;
+        text(ctx, `query: "${qTok}"`, rightX, hy, { size: 10.5, mono: true, color: '#c9f24d' });
+        text(ctx, `d_k = ${A.dk}`, rightX + rightW, hy, { size: 9, mono: true, color: '#596375', align: 'right' });
 
         const row = A.weights[st.q];
         const mx = Math.max(...row.filter(v => isFinite(v)));
-        const barTop = y0 + 6;
+        const barTop = compact ? hy + 10 : y0 + 6;
         const rowH = Math.min(22, (mw - 10) / n);
 
         row.forEach((w, j) => {

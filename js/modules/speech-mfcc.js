@@ -231,9 +231,11 @@ export default {
     function draw(dt) {
       st.t += dt;
       const { ctx, w: W, h: H } = s;
+      const compact = W < 560;
+      if (compact !== st.tall) { st.tall = compact; s.setHeight(compact ? 760 : null); }
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
 
-      const leftW = Math.round(W * 0.56);
+      const leftW = compact ? W : Math.round(W * 0.56);
       const frames = cur.frames;
       const sel = clamp(st.frame | 0, 0, NFRAMES - 1);
       const fr = frames[sel];
@@ -270,7 +272,7 @@ export default {
 
       // ---------- MFCC heatmap ----------
       const hx = wx + 34, hy = wy + wh + 34;
-      const heatH = Math.floor(clamp(H - hy - 100, 110, 200));
+      const heatH = compact ? 150 : Math.floor(clamp(H - hy - 100, 110, 200));
       const cellH = heatH / NMFCC;
       const heatW = leftW - 20 - 34 - 16;
       const cellW = heatW / NFRAMES;
@@ -304,11 +306,11 @@ export default {
       ctx.restore();
       text(ctx, 'click the heatmap to choose a frame', hx + heatW, hy + heatH + 27, { size: 8, mono: true, color: '#3d4553', align: 'right' });
 
-      // ---------- right column ----------
-      const rx = leftW + 8, rw = W - rx - 18;
+      // ---------- right column (below the heatmap on phones) ----------
+      const rx = compact ? 20 : leftW + 8, rw = compact ? W - 40 : W - rx - 18;
 
       // spectrum + mel filterbank
-      const sy = 70, sh = 68;
+      const sy = compact ? hy + heatH + 44 : 70, sh = 68;
       text(ctx, `frame #${sel} power spectrum + ${NFILT}-filter mel bank`, rx, sy - 6, { size: 8.5, mono: true, color: '#596375' });
       rr(ctx, rx, sy, rw, sh, 6); ctx.fillStyle = '#0d1015'; ctx.fill();
       ctx.strokeStyle = '#1b212c'; ctx.stroke();

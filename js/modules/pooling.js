@@ -63,6 +63,8 @@ export default {
 
     function draw(dt) {
       const { ctx, w: W, h: H } = s;
+      const compact = W < 560;
+      if (compact !== st.tall) { st.tall = compact; s.setHeight(compact ? 380 : null); }
       const { ow, total } = dims();
       if (st.playing) {
         st.acc += dt;
@@ -75,12 +77,13 @@ export default {
       }
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
 
-      const csIn = Math.min(44, (W - 320) / (FM + ow + 2));
+      const gap = compact ? 50 : 90;
+      const csIn = compact ? Math.min(36, (W - 2 * 18 - gap) / (FM + ow * 0.86)) : Math.min(44, (W - 320) / (FM + ow + 2));
       const csOut = csIn * 0.86;
       const inW = FM * csIn, outW = ow * csOut;
-      const ox = Math.max(40, (W - (inW + 90 + outW)) / 2);
-      const oy = Math.max(64, (H - Math.max(FM * csIn, ow * csOut)) / 2 - 6);
-      const rx = ox + inW + 90, ry = oy + (FM * csIn - outW) / 2;
+      const ox = compact ? 18 : Math.max(40, (W - (inW + 90 + outW)) / 2);
+      const oy = compact ? 66 : Math.max(64, (H - Math.max(FM * csIn, ow * csOut)) / 2 - 6);
+      const rx = ox + inW + gap, ry = oy + (FM * csIn - outW) / 2;
 
       const mx = st.map.reduce((a, v) => Math.max(a, v), 0);
 
@@ -110,7 +113,7 @@ export default {
       ctx.strokeStyle = '#3d4553'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(ox + inW + 8, oy + FM * csIn / 2); ctx.lineTo(rx - 14, oy + FM * csIn / 2); ctx.stroke();
       ctx.restore();
-      text(ctx, st.mode === 'max' ? 'take max' : 'take mean', ox + inW + 12, oy + FM * csIn / 2 - 10, { size: 9.5, mono: true, color: '#828d9f' });
+      text(ctx, st.mode === 'max' ? 'take max' : 'take mean', compact ? ox + inW + gap / 2 : ox + inW + 12, oy + FM * csIn / 2 - 12, { size: 9.5, mono: true, color: '#828d9f', align: compact ? 'center' : 'left' });
 
       // ---- output ----
       for (let j = 0; j < ow; j++) for (let i = 0; i < ow; i++) {

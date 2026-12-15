@@ -30,8 +30,9 @@ export default {
       st.flow = (st.flow + dt * 0.5) % 1;
       if (kit.bg) kit.bg(ctx, W, H); else { ctx.fillStyle = '#0a0d13'; ctx.fillRect(0, 0, W, H); }
 
-      const chartTop = 54, chartH = H * 0.50;
-      const box = { x: 74, y: chartTop, w: W - 110, h: chartH };
+      const compact = W < 560;
+      const chartTop = compact ? 66 : 54, chartH = compact ? H - 132 : H * 0.50;
+      const box = compact ? { x: 62, y: chartTop, w: W - 84, h: chartH } : { x: 74, y: chartTop, w: W - 110, h: chartH };
       const ymin = -45, ymax = 3;
       const X = i => box.x + (i / Math.max(1, st.depth - 1)) * box.w;
       const Y = v => box.y + box.h - ((v - ymin) / (ymax - ymin)) * box.h;
@@ -101,11 +102,12 @@ export default {
 
       // legend
       ctx.save();
-      ctx.fillStyle = '#ff6b8a'; ctx.fillRect(box.x + box.w - 190, 22, 12, 3);
-      text(ctx, 'plain', box.x + box.w - 172, 26, { size: 9.5, mono: true, color: '#828d9f' });
+      const lgX = compact ? 16 : box.x + box.w - 190, lgY = compact ? 52 : 22;
+      ctx.fillStyle = '#ff6b8a'; ctx.fillRect(lgX, lgY, 12, 3);
+      text(ctx, 'plain', lgX + 18, lgY + 4, { size: 9.5, mono: true, color: '#828d9f' });
       if (st.residual) {
-        ctx.fillStyle = '#c9f24d'; ctx.fillRect(box.x + box.w - 108, 22, 12, 3);
-        text(ctx, 'residual', box.x + box.w - 90, 26, { size: 9.5, mono: true, color: '#828d9f' });
+        ctx.fillStyle = '#c9f24d'; ctx.fillRect(lgX + (compact ? 72 : 82), lgY, 12, 3);
+        text(ctx, 'residual', lgX + (compact ? 90 : 100), lgY + 4, { size: 9.5, mono: true, color: '#828d9f' });
       }
       ctx.restore();
 

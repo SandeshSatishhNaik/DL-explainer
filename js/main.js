@@ -55,7 +55,7 @@ function renderNav(filter = '') {
         class: 'nav-item' + (m.id === currentId ? ' active' : ''),
         'data-id': m.id,
         'data-done': done.has(m.id) ? '1' : '0',
-        onclick: () => { location.hash = '#/' + m.id; },
+        onclick: () => { location.hash = '#/' + m.id; if (window.innerWidth <= 1080) $('#rail').classList.remove('open'); },
       },
         h('span', { class: 'num' }, String(idx).padStart(2, '0')),
         h('span', { class: 't' }, m.title),
@@ -170,6 +170,14 @@ async function open(id) {
     if (currentId !== m.id) return;
     const ret = mod.default.mount(host, kit);
     if (typeof ret === 'function') cleanupFns.push(ret);
+    // Wide tables scroll inside their own box instead of widening the whole page.
+    host.querySelectorAll('table.tbl').forEach((t) => {
+      if (t.parentElement && t.parentElement.classList.contains('tbl-wrap')) return;
+      const w = document.createElement('div');
+      w.className = 'tbl-wrap';
+      t.parentNode.insertBefore(w, t);
+      w.appendChild(t);
+    });
   } catch (err) {
     console.error(err);
     host.appendChild(h('div', { class: 'callout warn' },
@@ -213,6 +221,8 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && document.activeElement === searchEl) { searchEl.blur(); searchEl.value = ''; renderNav(''); }
 });
 const rail = $('#rail');
+const scrim = h('div', { class: 'rail-scrim', onclick: () => rail.classList.remove('open') });
+rail.after(scrim);
 $('#railToggle').addEventListener('click', () => rail.classList.remove('open'));
 $('#railOpen').addEventListener('click', () => rail.classList.add('open'));
 

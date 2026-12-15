@@ -240,12 +240,20 @@ export default {
       const items = Object.keys(TYPES).map(k => ({ l: TYPES[k].name, c: TYPES[k].color }));
       const ws = items.map(it => 12 + ctx.measureText(it.l).width);
       ctx.restore();
-      let lx = W - 18;
-      for (let i = items.length - 1; i >= 0; i--) {
-        lx -= ws[i];
-        ctx.save(); ctx.fillStyle = items[i].c; rr(ctx, lx, 8.5, 7, 7, 2); ctx.fill(); ctx.restore();
-        text(ctx, items[i].l, lx + 11, 16, { size: 10, color: '#828d9f' });
-        lx -= 13;
+      const narrow = W < 560;
+      let lx = narrow ? 18 : W - 18;
+      for (let i = 0; i < items.length; i++) {
+        const k = narrow ? i : items.length - 1 - i;
+        if (narrow) {
+          ctx.save(); ctx.fillStyle = items[k].c; rr(ctx, lx, 25.5, 7, 7, 2); ctx.fill(); ctx.restore();
+          text(ctx, items[k].l, lx + 11, 33, { size: 10, color: '#828d9f' });
+          lx += ws[k] + 13;
+        } else {
+          lx -= ws[k];
+          ctx.save(); ctx.fillStyle = items[k].c; rr(ctx, lx, 8.5, 7, 7, 2); ctx.fill(); ctx.restore();
+          text(ctx, items[k].l, lx + 11, 16, { size: 10, color: '#828d9f' });
+          lx -= 13;
+        }
       }
 
       // comparison strip geometry (bottom)
@@ -253,7 +261,7 @@ export default {
       ctx.save(); ctx.strokeStyle = '#161b24'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(18, compY + .5); ctx.lineTo(W - 18, compY + .5); ctx.stroke(); ctx.restore();
 
       // layer blocks
-      const topY = 28, bottomLimit = compY - 8, avail = bottomLimit - topY;
+      const topY = narrow ? 44 : 28, bottomLimit = compY - 8, avail = bottomLimit - topY;
       hit = [];
       if (total === 0) {
         text(ctx, 'Stack is empty — press "＋ Add layer" to append the previewed layer.', W / 2, (topY + bottomLimit) / 2, { size: 11.5, color: '#596375', align: 'center' });
@@ -270,7 +278,7 @@ export default {
         }
         const end = Math.min(total, start + maxVis), shown = end - start;
         const y0 = topY + Math.max(0, (avail - (shown * bh + (shown - 1) * gap)) / 2);
-        if (start > 0) text(ctx, `▲ ${start} more layer${start > 1 ? 's' : ''} above`, W - 20, topY - 1, { size: 9.5, mono: true, color: '#596375', align: 'right' });
+        if (start > 0) text(ctx, `▲ ${start} more layer${start > 1 ? 's' : ''} above`, W - 20, topY - (narrow ? 4 : 1), { size: 9.5, mono: true, color: '#596375', align: 'right' });
         if (end < total) text(ctx, `▼ ${total - end} more below`, W - 20, compY - 2, { size: 9.5, mono: true, color: '#596375', align: 'right' });
 
         let pv = null;
@@ -297,8 +305,11 @@ export default {
           const tx = chipX + chipW + 9, fs = bh >= 62 ? 12.5 : 11.5;
           text(ctx, TYPES[kind].name, tx, cy1, { size: fs, weight: 700, color: isGhost ? '#828d9f' : col });
           ctx.save(); ctx.font = `700 ${fs}px ui-sans-serif,system-ui,sans-serif`; const tw = ctx.measureText(TYPES[kind].name).width; ctx.restore();
-          text(ctx, (isGhost ? '(preview) ' : '') + cfgText(cfg, kind), tx + tw + 8, cy1, { size: fs - 1.5, color: isGhost ? '#525d6e' : '#828d9f' });
-          text(ctx, shapeStr(out, kind), x + w - 12, cy1, { size: bh >= 62 ? 13 : 11.5, mono: true, weight: 700, color: isGhost ? '#6c7789' : '#e9edf5', align: 'right' });
+          const shp = (narrow && isGhost) ? '' : shapeStr(out, kind);
+          const shapeW = shp ? shp.length * (bh >= 62 ? 8.2 : 7.4) : 0;
+          const maxCfg = x + w - 12 - shapeW - 8 - (tx + tw + 8);
+          text(ctx, (isGhost ? '(preview) ' : '') + cfgText(cfg, kind), tx + tw + 8, cy1, { size: fs - 1.5, color: isGhost ? '#525d6e' : '#828d9f', maxW: narrow ? Math.max(50, maxCfg) : undefined });
+          if (shp) text(ctx, shp, x + w - 12, cy1, { size: bh >= 62 ? 13 : 11.5, mono: true, weight: 700, color: isGhost ? '#6c7789' : '#e9edf5', align: 'right' });
           const line2 = params === 0 && macs === 0
             ? 'no weights · 0 MACs · 0 FLOPs'
             : `params ${fnum(params)} · MACs ${fmt(macs)} · FLOPs ${fmt(2 * macs)}`;
