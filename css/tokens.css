@@ -1,0 +1,47 @@
+:root{
+  --ink:#05060a;
+  --panel:#0b0d13;
+  --panel-2:#0f131b;
+  --raise:#151a24;
+  --raise-2:#1c2330;
+  --line:#1d2330;
+  --line-2:#2b3342;
+
+  --text:#eef1f7;
+  --dim:#8b95a8;
+  --dim-2:#5d6779;
+
+  --acid:#c9f24d;
+  --plasma:#5ee0ff;
+  --ember:#ff9d5c;
+  --rose:#ff6b8a;
+  --violet:#a78bfa;
+  --mint:#4ade80;
+  --sky:#60a5fa;
+
+  --r-1:6px;
+  --r-2:10px;
+  --r-3:16px;
+  --r-4:22px;
+
+  --s-1:4px;
+  --s-2:8px;
+  --s-3:12px;
+  --s-4:16px;
+  --s-5:24px;
+  --s-6:32px;
+  --s-7:48px;
+
+  --font:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"JetBrains Mono","SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+
+  --shadow-1:0 1px 0 rgba(255,255,255,.04) inset, 0 10px 28px -14px rgba(0,0,0,.85);
+  --shadow-2:0 28px 70px -28px rgba(0,0,0,.95);
+  --glow-acid:0 0 0 1px rgba(201,242,77,.28), 0 0 24px -4px rgba(201,242,77,.35);
+  --glow-plasma:0 0 0 1px rgba(94,224,255,.25), 0 0 24px -6px rgba(94,224,255,.35);
+  --grad-acid:linear-gradient(135deg,#dcff7a 0%,#c9f24d 45%,#7be8b0 100%);
+  --grad-panel:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,0) 42%);
+
+  --rail-w:300px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deep Learning Atlas — Interactive Visualizer</title>
+<meta name="description" content="Live, interactive visualizer and explainer for every model, layer and concept in the Deep Learning syllabus.">
+<link rel="stylesheet" href="./css/tokens.css">
+<link rel="stylesheet" href="./css/base.css">
+<link rel="stylesheet" href="./css/components.css">
+<link rel="stylesheet" href="./css/viz.css">
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="rail" id="rail">
+    <div class="rail-head">
+      <div class="brand">
+        <div class="brand-mark"><span></span><span></span><span></span></div>
+        <div class="brand-txt">
+          <b>Deep Learning</b>
+          <i>Atlas</i>
+        </div>
+      </div>
+      <button class="rail-toggle" id="railToggle" title="Collapse sidebar">‹</button>
+    </div>
+
+    <div class="rail-search">
+      <input id="search" type="search" placeholder="Search 34 models…" autocomplete="off" spellcheck="false">
+      <kbd>Ctrl K</kbd>
+    </div>
+
+    <div class="rail-progress">
+      <div class="rp-row"><span>Reviewed</span><b id="progTxt">0 / 34</b></div>
+      <div class="rp-bar"><i id="progBar"></i></div>
+    </div>
+
+    <nav class="rail-nav" id="nav"></nav>
+
+    <div class="rail-foot">
+      <span>UE24AI3501 · Exam 18 Dec</span>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="topbar">
+      <button class="rail-toggle open" id="railOpen" title="Open sidebar">›</button>
+      <div class="crumbs" id="crumbs">Overview</div>
+      <div class="topbar-actions">
+        <button class="btn ghost sm" id="btnPrev">← Prev</button>
+        <button class="btn ghost sm" id="btnNext">Next →</button>
+        <button class="btn sm" id="btnDone">Mark reviewed</button>
+      </div>
+    </div>
+    <div class="scroll" id="scroll">
+      <div class="doc" id="doc"></div>
+    </div>
+  </main>
+
+</div>
+
+<div class="boot" id="boot">
+  <div class="boot-inner">
+    <div class="brand-mark big"><span></span><span></span><span></span></div>
+    <p>Loading atlas…</p>
+  </div>
+</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
